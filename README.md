@@ -1,58 +1,41 @@
-<div align="center">
+![Neural Night — Thai Tu, Data Science. A pixel cat watching the Saigon skyline.](assets/banner.png)
 
-# Hi 👋, I'm Thai Tu
+## Hi, I'm Nguyễn Thái Tú
 
-### Data Science Student | Aspiring AI Engineer
+I study Data Science at **Saigon University** in Vietnam. I'm working toward a career in AI engineering, with a focus on time series and computer vision.
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&pause=1000&color=A371F7&center=true&vCenter=true&width=600&lines=Data+Science+Student;Machine+Learning+Enthusiast;Deep+Learning+Explorer;Aspiring+AI+Engineer;Always+Learning+Always+Building" />
+One question I keep coming back to in my work with wearable sensors is **how well does a model work for someone it has never seen?**
 
-</div>
+[Browse my repositories](https://github.com/jackal-2307?tab=repositories) · [Deep learning coursework](https://github.com/jackal-2307/Deep_Learning_SGU_2026)
 
----
+## Selected projects
 
-## 👨‍💻 About Me
+**01  /  [WESAD · Stress recognition](https://github.com/Phtzone/SGU26_DeepLearning_Group/tree/main/Projects/DL13-WESAD)**
 
-- 🎓 Data Science student at Saigon University
-- 🌏 Based in Vietnam
-- 🧠 Interested in AI and Machine Learning
-- 🔬 Exploring Deep Learning and Computer Vision
-- 🚀 Working toward becoming an AI Engineer
+Our team compared 1D CNN, GRU and CNN-GRU models on wrist signals from 15 people. We kept participants separate across training and test sets to evaluate recognition of baseline, stress and amusement in new users.
 
----
+**02  /  Credit card fraud detection**
 
-## 🛠️ Tech Stack
+I compared Random Forest and XGBoost on imbalanced transaction data, using precision and recall to examine the trade-off between missed fraud and false alarms.
 
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=python,r,pytorch,sklearn,git,github,vscode,windows&perline=8" />
-</p>
+**03  /  Facial expression recognition**
 
----
+I trained a CNN on FER2013 to classify facial expressions from grayscale images, using class weights to give underrepresented expressions more influence during training.
 
-## 🚀 Featured Projects
+**04  /  Handwritten digit recognition**
 
-| Project | Technologies |
-|---------|--------------|
-| WESAD Stress Recognition | PyTorch, CNN, GRU |
-| Credit Card Fraud Detection | Random Forest, XGBoost |
-| Facial Expression Recognition | CNN, FER2013 |
-| MNIST Classification | CNN, CNN-LSTM |
+I explored two ways to classify MNIST digits with a CNN and a CNN-LSTM, comparing spatial features with a sequence of features extracted from each image.
 
----
+## Toolkit
 
-## 📊 GitHub Statistics
+**Languages**  ·  `Python` `R` `SQL`  
+**Modeling**  ·  `PyTorch` `scikit-learn` `XGBoost`  
+**Data & tools**  ·  `pandas` `NumPy` `Jupyter` `Git` `SQL Server`
 
-<div align="center">
+## Contribution skyline
 
-<img width="48%" src="https://github-readme-stats.vercel.app/api?username=jackal-2307&show_icons=true&theme=tokyonight&hide_border=true" />
+![Night Shift — pixel skyline of weekly GitHub activity](assets/night.svg)
 
-<img width="40%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=jackal-2307&layout=compact&theme=tokyonight&hide_border=true" />
+Each building represents one week of GitHub contributions. Taller buildings mean more activity. The newest week is on the right.
 
-</div>
-
----
-
-<div align="center">
-
-### Thanks for visiting my profile!
-
-</div>
+<p align="center"><samp>✦ &nbsp; NEURAL NIGHT &nbsp; / &nbsp; SAIGON, VN &nbsp; ✦</samp></p>
