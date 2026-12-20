@@ -18,6 +18,71 @@ def fetch():
     days=[w['contributionDays'] for w in weeks]
     return [sum(d['contributionCount'] for d in week) for week in days], days[0][0]['date']+' / '+days[-1][-1]['date']
 
+def promenade():
+    parts=['''<style>
+    @keyframes stroll{0%,12%,92%,100%{transform:translateX(178px)}46%,58%{transform:translateX(858px)}}
+    @keyframes face{0%,51.99%,96%,100%{transform:scaleX(1)}52%,95.99%{transform:scaleX(-1)}}
+    @keyframes sitting{0%,11.99%,46%,57.99%,92%,100%{opacity:1}12%,45.99%,58%,91.99%{opacity:0}}
+    @keyframes walking{0%,11.99%,46%,57.99%,92%,100%{opacity:0}12%,45.99%,58%,91.99%{opacity:1}}
+    @keyframes blink{0%,93%,98%,100%{opacity:1}94%,97%{opacity:0}}
+    @keyframes flick{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(18deg)}}
+    @keyframes paw{0%,100%{transform:translate(-1px,0)}25%{transform:translate(0,-1px)}50%{transform:translate(1px,0)}75%{transform:translate(0,0)}}
+    .cat{transform:translateX(178px);animation:stroll 32s linear infinite}
+    .face{animation:face 32s linear infinite}
+    .sit{animation:sitting 32s linear infinite}
+    .walk{opacity:0;animation:walking 32s linear infinite}
+    .eyes{animation:blink 4.7s linear infinite}
+    .tailtip{animation:flick 2.3s ease-in-out infinite}
+    .paw{animation:paw .56s steps(2) infinite}
+    @media (prefers-reduced-motion:reduce){.cat,.face,.sit,.walk,.eyes,.tailtip,.paw{animation:none}}
+    </style>
+    <rect y="240" width="1040" height="34" fill="#111532"/>
+    <path fill="#625390" d="M0 260h1040v2H0Z"/>
+    <path fill="#080c22" d="M0 262h1040v12H0Z"/>
+    <g class="cat"><g transform="translate(0 260) scale(3)" shape-rendering="crispEdges">
+    <path fill="#070820" d="M-10 0h20v1h-20Z"/>
+    <g class="face">''']
+    def pixel(x,y,w,h,c='08091e'):
+        parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#{c}"/>')
+    for sit in (True, False):
+        parts.append('<g class="sit">' if sit else '<g class="walk">')
+        x,y=(0,-14) if sit else (4,-12)
+        a,b=(-4,-2) if sit else (-6,-5)
+        parts.append(f'<g transform="translate({a} {b})"><g class="tailtip">')
+        for dx,dy in [(0,-1),(-2,-1),(-4,-2),(-5,-4),(-5,-6),(-4,-7)]:
+            pixel(dx,dy,2,2)
+        pixel(-4,-7,2,1,'a49afa')
+        parts.append('</g></g>')
+        if sit:
+            pixel(-4,-7,8,7)
+            pixel(-5,-4,2,4)
+        else:
+            pixel(-7,-7,13,5)
+            pixel(-6,-7,8,1,'524887')
+            for k,p in enumerate([-6,-3,2,5]):
+                parts.append(f'<g class="paw" style="animation-delay:-{[0,.28,.28,0][k]}s">')
+                pixel(p,-3,2,3)
+                pixel(p,-1,2,1,'bdb6ff')
+                parts.append('</g>')
+        parts.append(f'<g transform="translate({x} {y})">')
+        pixel(-5,2,10,5)
+        pixel(-4,7,8,1)
+        pixel(-4,2,8,1,'605597')
+        for i in [-5,2]:
+            pixel(i,1,3,2)
+            pixel(i if i<0 else i+1,0,2,2,'8778d2')
+            pixel(i+1,2,1,1,'fc8ebc')
+        parts.append('<g class="eyes">')
+        for i in [-3,2]:
+            pixel(i,4,2,2,'7affed')
+            pixel(i,4,1,1,'ffffff')
+        parts.append('</g>')
+        pixel(0,6,1,1,'ff98cc')
+        pixel(-3,8,6,1,'ee689e')
+        pixel(1,9,1,1,'ffdf85')
+        parts.append('</g></g>')
+    return ''.join(parts)+'</g></g></g>'
+
 def render(values=None, dates=''):
     import math
     demo=values is None
@@ -27,7 +92,7 @@ def render(values=None, dates=''):
     if len(values)!=52 or any(n<0 for n in values):
         raise ValueError("Expected 52 weekly totals")
     status='DEMO' if demo else f'{sum(values):,} CONTRIBUTIONS'
-    out=['''<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="240" viewBox="0 0 1040 240">
+    out=['''<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="274" viewBox="0 0 1040 274">
     <defs><linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#0b1030"/><stop offset=".52" stop-color="#342577"/><stop offset=".91" stop-color="#dc75be"/></linearGradient>
     <linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#312461"/><stop offset="1" stop-color="#0c1030"/></linearGradient></defs>
     <style>
@@ -85,6 +150,7 @@ def render(values=None, dates=''):
                 rect(x+rng.randrange(7),204+5*k,13-2*k,2,color)
             out.append('</g>')
         out.append('</g>')
+    out.append(promenade())
     return ''.join(out)+'</svg>'
 
 if __name__=='__main__':
