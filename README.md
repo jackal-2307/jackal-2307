@@ -21,4 +21,8 @@ I work with wearable signals and images, exploring how models perform on new peo
 
 `Python` `PyTorch` `scikit-learn` `SQL` `R`
 
-![Night Shift — weekly GitHub contributions, most recent week on the right](assets/night.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/night.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/day.svg">
+  <img src="assets/night.svg" alt="52 weeks of GitHub contributions, newest week on the right" width="100%">
+</picture>

@@ -226,7 +226,39 @@ def render(values=None, dates='', today=5):
     out.append(promenade(today))
     return ''.join(out)+'</svg>'
 
+def daylight(svg):
+    """Adapt the V4 scene without changing the graph geometry or the cat."""
+    import re
+    head, rest = svg.split('<g class="star"', 1)
+    scene = rest[rest.index('<rect y="204"'):]
+    city, cat = scene.split('<style>', 1)
+    head = head.replace('Night Shift','Day Shift').replace('NIGHT SHIFT','DAY SHIFT')
+    colors = {'0b1030':'90cedf','342577':'bcdfe4','dc75be':'ffe6bc',
+              '312461':'6cbdc7','0c1030':'307f98','91fbff':'133448','fff2ff':'18384d',
+              '101333':'294e64','302956':'48798a','72e7ff':'8be4db','a09cff':'c2e6f1',
+              'ef98df':'ffc9a7','87f5ed':'98e4b8','fff3da':'fff5c1','48416f':'426278'}
+    def tint(fragment):
+        return re.sub(r'#([a-f0-9]{6})',lambda m:'#'+colors.get(m[1],m[1]),fragment)
+    clouds=['''<style>
+    @keyframes drift{0%,100%{transform:translateX(-24px)}50%{transform:translateX(24px)}}
+    .cloud{animation:drift 36s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){.cloud{animation:none}}
+    </style>
+    <g fill="#ffeb96"><path d="M202 45h14v3h6v6h4v16h-4v6h-6v3h-14v-3h-6v-6h-4V54h4v-6h6Z"/>
+    <path d="M207 40h4v3h-4zM185 60h4v4h-4zM229 60h4v4h-4zM207 82h4v4h-4z"/></g>''']
+    for x,y,scale,delay in [(38,84,1,6),(255,79,.8,12),(420,59,1,4),(620,88,1.5,20),(841,68,1,15),(959,114,.7,2)]:
+        clouds.append(f'''<g transform="translate({x} {y}) scale({scale})">
+        <g class="cloud" style="animation-delay:-{delay}s">
+        <path fill="#fffcf4" d="M0 0v-4h9v-5h13v-8h18v4h7v8h14v-3h9v4h12v4Z"/>
+        <path fill="#e0f3f5" d="M5 0h70v3H5zM82 0h10v3H82z"/></g></g>''')
+    cat=cat.replace('#111432','#82b3ba').replace('#635992','#ffebcb').replace('#080c22','#426479')
+    return tint(head)+''.join(clouds)+tint(city)+'<style>'+cat
+
 if __name__=='__main__':
-    import sys
-    svg=render() if '--demo' in sys.argv else render(*fetch())
-    Path('assets/night.svg').write_text(svg,encoding='utf8')
+    import xml.etree.ElementTree as ET
+    night=render(*fetch())
+    day=daylight(night)
+    for scene in (night,day):
+        ET.fromstring(scene)
+    for name,scene in [('day',day),('night',night)]:
+        Path('assets',name+'.svg').write_text(scene,encoding='utf8')
