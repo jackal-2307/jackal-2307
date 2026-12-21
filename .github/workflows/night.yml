@@ -2,7 +2,7 @@ name: Neural Night
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 17 * * *'
+    - cron: '23 * * * *'
   push:
     paths:
       - '.github/workflows/night.yml'

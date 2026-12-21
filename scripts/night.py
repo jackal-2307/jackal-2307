@@ -14,76 +14,149 @@ def fetch():
     if result.get('errors'):
         raise RuntimeError(result['errors'])
     weeks=result['data']['user']['contributionsCollection']['contributionCalendar']['weeks'][-52:]
-    assert len(weeks)==52
+    if len(weeks)!=52: raise ValueError("Incomplete calendar")
     days=[w['contributionDays'] for w in weeks]
-    return [sum(d['contributionCount'] for d in week) for week in days], days[0][0]['date']+' / '+days[-1][-1]['date']
+    if not all(days): raise ValueError("Empty calendar week")
+    return [sum(d['contributionCount'] for d in week) for week in days], days[0][0]['date']+' / '+days[-1][-1]['date'], days[-1][-1]['contributionCount']
 
-def promenade():
-    parts=['''<style>
-    @keyframes stroll{0%,12%,92%,100%{transform:translateX(178px)}46%,58%{transform:translateX(858px)}}
-    @keyframes face{0%,51.99%,96%,100%{transform:scaleX(1)}52%,95.99%{transform:scaleX(-1)}}
-    @keyframes sitting{0%,11.99%,46%,57.99%,92%,100%{opacity:1}12%,45.99%,58%,91.99%{opacity:0}}
-    @keyframes walking{0%,11.99%,46%,57.99%,92%,100%{opacity:0}12%,45.99%,58%,91.99%{opacity:1}}
-    @keyframes blink{0%,93%,98%,100%{opacity:1}94%,97%{opacity:0}}
-    @keyframes flick{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(18deg)}}
-    @keyframes paw{0%,100%{transform:translate(-1px,0)}25%{transform:translate(0,-1px)}50%{transform:translate(1px,0)}75%{transform:translate(0,0)}}
-    .cat{transform:translateX(178px);animation:stroll 32s linear infinite}
-    .face{animation:face 32s linear infinite}
-    .sit{animation:sitting 32s linear infinite}
-    .walk{opacity:0;animation:walking 32s linear infinite}
-    .eyes{animation:blink 4.7s linear infinite}
-    .tailtip{animation:flick 2.3s ease-in-out infinite}
-    .paw{animation:paw .56s steps(2) infinite}
-    @media (prefers-reduced-motion:reduce){.cat,.face,.sit,.walk,.eyes,.tailtip,.paw{animation:none}}
+def mood(n):
+    from bisect import bisect_right
+    if type(n) is not int or n < 0:
+        raise ValueError('Invalid contribution count')
+    return ('sleep','watch','walk','yarn','chase','jump')[bisect_right([1,4,8,16,26],n)]
+
+def promenade(n):
+    mode=mood(n)
+    moving=mode in ('walk','chase')
+    sleep=mode=='sleep'
+    out=['''<style>
+    @keyframes patrol{0%,100%{transform:translateX(-290px)}50%{transform:translateX(290px)}}
+    @keyframes turn{0%,49.99%{transform:scaleX(1)}50%,99.99%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+    @keyframes stride{0%,100%{transform:translate(-1px,0)}25%{transform:translate(0,-1.5px)}50%{transform:translate(1px,0)}}
+    @keyframes swish{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(17deg)}}
+    @keyframes wink{0%,91%,96%,100%{opacity:1}92%,95%{opacity:0}}
+    @keyframes sigh{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.09)}}
+    @keyframes dream{0%{opacity:0;transform:translate(0,1px)}30%,65%{opacity:1}100%{opacity:0;transform:translate(4px,-6px)}}
+    @keyframes look{0%,22%,76%,100%{transform:translateY(0)}30%,65%{transform:translateY(-1px) rotate(-6deg)}}
+    @keyframes twitch{0%,70%,80%,100%{transform:translateY(0)}74%,78%{transform:translateY(1px)}}
+    @keyframes roll{0%,14%,100%{transform:translateX(0) rotate(0)}52%{transform:translateX(17px) rotate(320deg)}}
+    @keyframes tap{0%,6%,30%,100%{transform:translate(0,0)}14%,19%{transform:translate(4px,1px)}}
+    @keyframes flutter{0%,100%{transform:translate(0,0)}35%{transform:translate(6px,-7px)}70%{transform:translate(4px,2px)}}
+    @keyframes wings{50%{transform:scaleX(.35)}}
+    @keyframes leap{0%,19%,66%,100%{transform:translateY(0)}14%,61%{transform:scaleY(.82)}39%,43%{transform:translateY(-12px)}}
+    @keyframes burst{0%,24%,67%,100%{opacity:0}39%,48%{opacity:1;transform:translateY(-3px)}}
+    @keyframes yawn{0%,17%,29%,100%{opacity:0}20%,26%{opacity:1}}
+    .yawn{animation:yawn 9s ease-in-out infinite}
+    @keyframes stretch{0%,12%,30%,100%{transform:scale(1)}20%{transform:scale(1.12,.90)}}
+    .watch{animation:stretch 9s ease-in-out infinite}
+    @keyframes groom{0%,42%,68%,100%{transform:translate(0,0)}48%,56%,64%{transform:translate(-2px,-5px)}52%,60%{transform:translate(-2px,-3px)}}
+    .walk,.chase{animation:patrol 22s linear infinite}
+    .walk .body,.chase .body{animation:turn 22s linear infinite}
+    .chase,.chase .body{animation-duration:13s}
+    .leg{animation:stride .52s steps(3) infinite}.chase .leg{animation-duration:.34s}
+    .swish{animation:swish 2.6s ease-in-out infinite}
+    .wink{animation:wink 4.3s linear infinite}.sleep{animation:sigh 3s ease-in-out infinite}
+    .dream{animation:dream 3s linear infinite}.look{animation:look 7s ease-in-out infinite}
+    .ear{animation:twitch 5s steps(2) infinite}
+    .ball{animation:roll 3.6s ease-in-out infinite}.tap{animation:tap 3.6s ease-in-out infinite}
+    .fly{animation:flutter 2.4s ease-in-out infinite}.wings{animation:wings .28s ease-in-out infinite}
+    .jump{animation:leap 3.2s ease-in-out infinite}.burst{animation:burst 3.2s ease-out infinite}
+    .groom{animation:groom 9s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){svg *{animation:none!important}}
     </style>
-    <rect y="240" width="1040" height="34" fill="#111532"/>
-    <path fill="#625390" d="M0 260h1040v2H0Z"/>
-    <path fill="#080c22" d="M0 262h1040v12H0Z"/>
-    <g class="cat"><g transform="translate(0 260) scale(3)" shape-rendering="crispEdges">
-    <path fill="#070820" d="M-10 0h20v1h-20Z"/>
-    <g class="face">''']
-    def pixel(x,y,w,h,c='08091e'):
-        parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#{c}"/>')
-    for sit in (True, False):
-        parts.append('<g class="sit">' if sit else '<g class="walk">')
-        x,y=(0,-14) if sit else (4,-12)
-        a,b=(-4,-2) if sit else (-6,-5)
-        parts.append(f'<g transform="translate({a} {b})"><g class="tailtip">')
-        for dx,dy in [(0,-1),(-2,-1),(-4,-2),(-5,-4),(-5,-6),(-4,-7)]:
-            pixel(dx,dy,2,2)
-        pixel(-4,-7,2,1,'a49afa')
-        parts.append('</g></g>')
-        if sit:
-            pixel(-4,-7,8,7)
-            pixel(-5,-4,2,4)
-        else:
-            pixel(-7,-7,13,5)
-            pixel(-6,-7,8,1,'524887')
-            for k,p in enumerate([-6,-3,2,5]):
-                parts.append(f'<g class="paw" style="animation-delay:-{[0,.28,.28,0][k]}s">')
-                pixel(p,-3,2,3)
-                pixel(p,-1,2,1,'bdb6ff')
-                parts.append('</g>')
-        parts.append(f'<g transform="translate({x} {y})">')
-        pixel(-5,2,10,5)
-        pixel(-4,7,8,1)
-        pixel(-4,2,8,1,'605597')
-        for i in [-5,2]:
-            pixel(i,1,3,2)
-            pixel(i if i<0 else i+1,0,2,2,'8778d2')
-            pixel(i+1,2,1,1,'fc8ebc')
-        parts.append('<g class="eyes">')
-        for i in [-3,2]:
-            pixel(i,4,2,2,'7affed')
-            pixel(i,4,1,1,'ffffff')
-        parts.append('</g>')
-        pixel(0,6,1,1,'ff98cc')
-        pixel(-3,8,6,1,'ee689e')
-        pixel(1,9,1,1,'ffdf85')
-        parts.append('</g></g>')
-    return ''.join(parts)+'</g></g></g>'
+    <path fill="#111432" d="M0 240h1040v36H0Z"/>
+    <path fill="#635992" d="M0 260h1040v2H0Z"/>
+    <path fill="#080c22" d="M0 262h1040v12H0Z"/>''']
+    def group(cls='',x=0,y=0,delay=0):
+        out.append(f'<g transform="translate({x} {y})"><g class="{cls}" style="animation-delay:{delay}s">')
+    def end():
+        out.append('</g></g>')
+    palette=dict(k='080922',v='48417a',l='a599ff',p='ff80af',c='68ffed',w='fffbe8',g='ffcf67')
+    def box(x,y,w,h,c='k'):
+        out.append(f'<path fill="#{palette[c]}" d="M{x} {y}h{w}v{h}h-{w}Z"/>')
+    def star(x,y):
+        box(x-2,y,5,1,'g'); box(x,y-2,1,5,'g'); box(x,y,1,1,'w')
+    out.append(f'<g data-mood="{mode}" transform="translate(520 260)">')
+    group(mode)
+    group('body')
+    out.append('<g transform="scale(3)" shape-rendering="crispEdges">')
+    if not sleep:
+        group('swish',-6 if moving else -4,-4)
+        for x,y in [(0,0),(-2,0),(-4,-1),(-5,-3),(-5,-5),(-4,-6)]:
+            box(x,y,2,2)
+        box(-4,-6,2,1,'l')
+        end()
+    if moving:
+        box(-7,-8,14,6); box(-6,-8,9,1,'v')
+        for x,d in zip([-6,-3,2,5],[0,-.25,-.25,0]):
+            group('leg',x,-3,d)
+            box(0,-1,2,4); box(0,2,2,1,'l')
+            end()
+    elif sleep:
+        box(-9,-5,14,5); box(-8,-7,10,3); box(-7,-7,7,1,'v')
+        box(-10,-4,2,3); box(-9,-2,10,2,'v'); box(-1,-2,2,2,'l')
+    else:
+        box(-5,-8,9,8); box(-6,-5,3,5); box(-4,-10,8,4)
+        box(-3,-1,2,1,'l'); box(2,-1,2,1,'l')
+    group('look' if mode=='watch' else '',5 if moving else (4 if sleep else 0),-9 if sleep else (-14 if moving else -16))
+    box(-5,2,10,6); box(-4,8,8,1); box(-4,2,8,1,'v')
+    for x in (-5,2):
+        group('ear',x,0)
+        box(0,1,3,3); box(0 if x<0 else 1,0,2,2,'v'); box(1,2,1,1,'p')
+        end()
+    for x in (-3,2):
+        box(x,6,2,1,'l')
+        if not sleep:
+            group('wink')
+            box(x,5,2,2,'c'); box(x,5,1,1,'w')
+            end()
+    box(0,7,1,1,'p')
+    if mode=='watch':
+        group('yawn')
+        box(0,8,1,2,'p')
+        end()
+    if not sleep:
+        box(-3,9,6,1,'p'); box(1,10,1,1,'g')
+    end()
+    if sleep:
+        for i in range(2):
+            group('dream',7+4*i,-12-3*i,-1.5*i)
+            box(0,0,3,1,'c'); box(1,1,1,1,'c'); box(0,2,3,1,'c')
+            end()
+    elif mode=='watch':
+        group('groom',3,-4)
+        box(0,0,2,4); box(0,0,2,1,'l')
+        end()
+        group('fly',11,-14)
+        star(0,0)
+        end()
+    elif mode=='yarn':
+        group('tap',3,-5)
+        box(0,0,4,2); box(3,0,2,2,'l')
+        end()
+        group('ball',14,-3)
+        box(-3,-2,6,4,'p'); box(-2,-3,4,6,'p')
+        for i in range(4):
+            box(i-2,1-i,1,1,'w'); box(i-1,2-i,1,1,'v')
+        end()
+    elif mode=='chase':
+        group('fly',19,-13)
+        group('wings')
+        for x in [-3,1]:
+            box(x,-2,3,2,'p'); box(x+1,0,2,2,'l')
+        end()
+        box(0,-1,1,3,'g')
+        end()
+    elif mode=='jump':
+        group('burst')
+        for x,y in [(-13,-12),(11,-10),(5,-19)]:
+            star(x,y)
+        end()
+    out.append('</g>')
+    end(); end()
+    return ''.join(out)+'</g>'
 
-def render(values=None, dates=''):
+def render(values=None, dates='', today=5):
     import math
     demo=values is None
     rng=random.Random(2307)
@@ -150,7 +223,7 @@ def render(values=None, dates=''):
                 rect(x+rng.randrange(7),204+5*k,13-2*k,2,color)
             out.append('</g>')
         out.append('</g>')
-    out.append(promenade())
+    out.append(promenade(today))
     return ''.join(out)+'</svg>'
 
 if __name__=='__main__':
