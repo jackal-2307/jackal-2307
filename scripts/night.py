@@ -25,7 +25,7 @@ def mood(n):
         raise ValueError('Invalid contribution count')
     return ('sleep','watch','walk','yarn','chase','jump')[bisect_right([1,4,8,16,26],n)]
 
-def promenade(n):
+def promenade(n, prop=False):
     mode=mood(n)
     moving=mode in ('walk','chase')
     sleep=mode=='sleep'
@@ -127,9 +127,10 @@ def promenade(n):
         group('groom',3,-4)
         box(0,0,2,4); box(0,0,2,1,'l')
         end()
-        group('fly',11,-14)
-        star(0,0)
-        end()
+        if not prop:
+            group('fly',11,-14)
+            star(0,0)
+            end()
     elif mode=='yarn':
         group('tap',3,-5)
         box(0,0,4,2); box(3,0,2,2,'l')
@@ -254,11 +255,120 @@ def daylight(svg):
     cat=cat.replace('#111432','#82b3ba').replace('#635992','#ffebcb').replace('#080c22','#426479')
     return tint(head)+''.join(clouds)+tint(city)+'<style>'+cat
 
-if __name__=='__main__':
+# V6: one shared simulated forecast per Vietnam calendar date.
+WEATHER=('clear','rain','storm','mist','meteor','snow')
+
+def forecast(date):
+    block,index=divmod(date.toordinal(),6)
+    order=list(WEATHER)
+    random.Random(2307+block).shuffle(order)
+    return order[index]
+
+def effects(kind,day):
+    rng=random.Random(602)
+    out=['''<defs><clipPath id="weather-area"><rect y="41" width="1040" height="219"/></clipPath></defs>
+    <style>
+    @keyframes fall{from{transform:translate(24px,-230px)}to{transform:translate(-24px,230px)}}
+    @keyframes haze{0%,100%{transform:translateX(-38px)}50%{transform:translateX(38px)}}
+    @keyframes glint{0%,100%{opacity:.12}50%{opacity:.96}}
+    @keyframes thunder{0%,68%,80%,100%{opacity:0}72%{opacity:.75}}
+    @keyframes sniff{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    @keyframes trace{0%{transform:translate(0,0);opacity:0}6%{opacity:1}30%,100%{transform:translate(-225px,75px);opacity:0}}
+    @keyframes visit{0%,32%,100%{opacity:1}35%,97%{opacity:0}}
+    @keyframes normal{0%,35%,97%,100%{opacity:0}38%,94%{opacity:1}}
+    .visit{animation:visit 24s linear infinite}
+    .normal{opacity:0;animation:normal 24s linear infinite}
+    .bolt{opacity:0;animation:thunder 9s ease infinite}
+    .sniff{animation:sniff 3s ease-in-out infinite}
+    .trace{opacity:0;animation:trace 7s linear infinite}
+    @media (prefers-reduced-motion:reduce){svg *{animation:none!important}.normal{opacity:1}.visit{opacity:0}}
+    </style><g clip-path="url(#weather-area)">''']
+    def add(s):out.append(s)
+    if kind in ('storm','mist','rain','snow'):
+        add('<rect width="1040" height="242" fill="#435a83" opacity=".24"/>')
+    if kind in ('rain','storm','snow'):
+        snow=kind=='snow'
+        for i in range(18):
+            dur=(10+i%5 if snow else (1.25 if kind=='storm' else 2.1))
+            add(f'<g fill="#f6ffff" opacity="{.42+.1*(i%4)}" style="animation:fall {dur}s linear -{dur*i/18:.3f}s infinite">')
+            for _ in range(25 if kind=='storm' else 15):
+                x,y=rng.randrange(-20,1060),rng.randrange(-205,500)
+                shape='h3v3h-3Z' if snow else 'h1l-1 10h-1Z'
+                if snow and rng.random()<.2:shape='h3v-3h2v3h3v2h-3v3h-2v-3h-3Z'
+                add(f'<path d="M{x} {y}{shape}"/>')
+            add('</g>')
+        if not snow:
+            for i in range(21):
+                x,y=rng.randrange(1030),rng.randrange(211,234)
+                add(f'<path d="M{x} {y}h10v2h-10Z" fill="#d4ffff" style="animation:glint 1.4s ease -{i*.21:.2f}s infinite"/>')
+        if kind=='storm':
+            add('<path class="bolt" fill="#fff9bd" d="M768 44h12l-22 23h15l-39 38 18-30h-13Z"/>')
+    if kind=='mist':
+        for i in range(5):
+            add(f'<g fill="#d9e9ef" opacity=".21" style="animation:haze {14+i}s ease-in-out -{3*i}s infinite">')
+            for j in range(5):
+                x,y=j*265-115,92+i*26+rng.randrange(14)
+                add(f'<path d="M{x} {y}h58v-5h110v5h75v5h-40v4h-143v-4h-60Z"/>')
+            add('</g>')
+    if kind=='meteor':
+        for i in range(6):
+            add(f'<g class="trace" style="animation-delay:-{i*1.17:.2f}s"><path d="M{220+145*i} {60+i%3*15}l64 -16 -61 20Z" fill="#ffae60"/><path d="M{220+145*i} {60+i%3*15}h5v5h-5Z" fill="#fffad1"/></g>')
+    if kind=='clear':
+        for i in range(15):
+            x,y=rng.randrange(1020),rng.randrange(150,238)
+            add(f'<path fill="#fff695" d="M{x} {y}h4v4h-4Z" style="animation:glint 3s ease -{.31*i:.2f}s infinite"/>')
+    return ''.join(out)+'</g>'
+
+def reaction(kind,day):
+    # Reuse the original pixel rig. Layer props behind and in front of the cat.
+    n={'clear':16,'rain':1,'storm':0,'mist':1,'meteor':1,'snow':26}[kind]
+    body=promenade(n,prop=True).split('<g data-mood=',1)[1]
+    body='<g data-reaction='+body
+    back=front=''
+    if kind=='clear':
+        body=body.replace('ff80af','ffe478').replace('a599ff','fff3a5')
+        body=body.replace('class="wings"','class="wings" opacity=".7"')
+    if kind=='rain':
+        back='''<path fill="#263452" d="M458 199h6v61h-6ZM576 199h6v61h-6Z"/>
+        <path fill="#fa929f" d="M462 178h116v5h6v6h6v10H450v-10h6v-6h6Z"/>
+        <path fill="#fff0c6" d="M469 179h13v20h-16v-10h3ZM502 179h14v20h-14ZM536 179h14v20h-14ZM566 179h10v5h5v15h-15Z"/>
+        <path fill="#513457" d="M449 199h142v4H449Z"/>'''
+    if kind=='storm':
+        body='<g transform="translate(0 -10)">'+body+'</g>'
+        back='<path fill="#9a573b" d="M483 229h74v31h-74Z"/>'
+        front='''<path fill="#e09359" d="M482 245h76v15h-76Z"/><path fill="#ffd18f" d="M479 242h82v5h-82ZM514 247h12v13h-12Z"/>'''
+    if kind=='mist':
+        front='''<g class="sniff"><path fill="#ff9864" d="M545 235h14v10h-14Z"/><path fill="#fff2b2" d="M548 237h8v6h-8Z"/><path fill="#273459" d="M547 232h10v3h-10ZM546 245h12v3h-12Z"/></g>'''
+    if kind=='meteor':
+        body=body.replace('class="look"','class="look" transform="rotate(-8)"')
+        front='<path class="sniff" fill="#ffe886" d="M552 207h4v6h6v4h-6v6h-4v-6h-6v-4h6Z"/>'
+    if kind=='snow':
+        body=body.replace('<g class="jump" style="animation-delay:0s">','<g class="jump" style="animation-delay:0s"><path fill="#ec5769" d="M-15 -46h30v-8H9v-6H0v-5h-11v11h-4Z"/><path fill="#fff7dc" d="M-18 -48h36v6h-36ZM-16 -68h8v8h-8Z"/>')
+    return '<g class="visit">'+back+body+front+'</g>'
+
+def decorate(svg,kind,day):
+    head,cat=svg.split('<g data-mood=',1)
+    head=head.replace('<svg ',f'<svg data-weather="{kind}" ',1)
+    if kind in ('storm','rain','mist','snow'):
+        import re
+        head=re.sub(r'<g class="(?:star|tail)"[^>]*>.*?</g>','',head)
+        if day:
+            head=head.replace('<g fill="#ffeb96">','<g fill="#ffeb96" opacity="0">')
+    return (head+effects(kind,day)+reaction(kind,day)+'<g class="normal"><g data-mood='
+            +cat.removesuffix('</svg>')+'</g></svg>')
+
+def scenes(args,kind):
     import xml.etree.ElementTree as ET
-    night=render(*fetch())
-    day=daylight(night)
-    for scene in (night,day):
-        ET.fromstring(scene)
-    for name,scene in [('day',day),('night',night)]:
-        Path('assets',name+'.svg').write_text(scene,encoding='utf8')
+    base=render(*args)
+    result={'night':decorate(base,kind,False),'day':decorate(daylight(base),kind,True)}
+    for s in result.values():
+        ET.fromstring(s)
+    return result
+
+if __name__=='__main__':
+    from datetime import datetime, timezone, timedelta
+    date=datetime.now(timezone(timedelta(hours=7))).date()
+    kind=forecast(date)
+    print('Simulated weather:',date,kind)
+    for name,svg in scenes(fetch(),kind).items():
+        Path('assets',name+'.svg').write_text(svg,encoding='utf8')
