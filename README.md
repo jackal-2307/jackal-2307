@@ -1,4 +1,15 @@
-![Neural Night — Thái Tú, Data Science](assets/banner.png)
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="assets/Studio-Night.gif">
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="assets/Studio-Day.gif">
+  <img
+    src="assets/Studio-Night.gif"
+    alt="Thái Tú — Data Science | Pixel art workspace"
+    width="100%">
+</picture>
 
 **Nguyễn Thái Tú** · Data Science at Saigon University · Vietnam
 
