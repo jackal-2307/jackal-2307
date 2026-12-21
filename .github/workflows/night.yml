@@ -20,6 +20,7 @@ jobs:
       - name: Draw skyline
         env:
           GH_TOKEN: ${{ github.token }}
+          CAT_BIRTHDAY: ${{ secrets.CAT_BIRTHDAY }}
         run: python3 scripts/night.py
       - name: Save skyline
         run: |

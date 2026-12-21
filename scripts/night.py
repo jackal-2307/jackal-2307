@@ -365,10 +365,143 @@ def scenes(args,kind):
         ET.fromstring(s)
     return result
 
+# Vietnamese lunar New Year dates. Source: https://amlichvn.net/en/festivals/tet-nguyen-dan/
+from datetime import datetime, timezone, timedelta, date
+TET=dict(enumerate('01-29 02-17 02-06 01-26 02-13 02-02 01-23 02-11 01-31 02-19 02-08 01-28 02-15 02-04 01-24'.split(),2025))
+EVENTS=('tet','halloween','christmas','newyear','birthday')
+
+def calendar_event(d,birthday=''):
+    if birthday.strip():
+        try:
+            b=datetime.strptime(birthday.strip()+'/2000','%d/%m/%Y')
+            if (b.month,b.day)==(d.month,d.day):return 'birthday'
+        except ValueError:
+            print('::warning::Check CAT_BIRTHDAY format DD/MM')
+    if d.year in TET:
+        first=date.fromisoformat(f'{d.year}-{TET[d.year]}')
+        if -1 <= (d-first).days <= 2:return 'tet'
+    if (d.month,d.day) in ((12,31),(1,1)):return 'newyear'
+    if d.month==12 and 20<=d.day<=26:return 'christmas'
+    if d.month==10 and 29<=d.day<=31:return 'halloween'
+    return 'none'
+
+def festival(event,day):
+    if event=='none':return ''
+    import math
+    ink='#153146' if day else '#ffefbe'
+    gold='#faac35' if day else '#ffdd74'
+    colors=[gold,'#ff6987','#42dfd3','#c9a0ff']
+    out=['''<style>
+    @keyframes festDisplay{0%,22%,100%{opacity:1}25%,97%{opacity:0}}
+    @keyframes weatherDisplay{0%,25%,52%,100%{opacity:0}28%,49%{opacity:1}}
+    @keyframes catDisplay{0%,52%,97%,100%{opacity:0}55%,94%{opacity:1}}
+    @keyframes pop7{0%,62%,100%{opacity:0;transform:scale(.15)}18%{opacity:1;transform:scale(.82)}60%{opacity:0;transform:scale(1.3)}}
+    @keyframes float7{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+    @keyframes flick7{50%{opacity:.38}}
+    @keyframes roll7{0%,100%{transform:translateX(0)}50%{transform:translateX(24px)}}
+    .festival{animation:festDisplay 32s linear infinite}
+    .visit{opacity:0;animation:weatherDisplay 32s linear infinite}
+    .normal{animation:catDisplay 32s linear infinite}
+    .pop7{opacity:0;animation:pop7 4.8s ease-out infinite}
+    .float7{animation:float7 3s ease-in-out infinite}
+    .flick7{animation:flick7 1.8s ease-in-out infinite}
+    .roll7{animation:roll7 3.6s ease-in-out infinite}
+    @media(prefers-reduced-motion:reduce){svg *{animation:none!important}.festival,.visit{opacity:0}.normal{opacity:1}.pop7{opacity:.65}}
+    </style>''']
+    add=out.append
+    def r(x,y,w,h,c):
+        add(f'<path fill="{c}" d="M{x} {y}h{w}v{h}h-{w}Z"/>')
+    def spark(x,y,c):
+        r(x-4,y,10,2,c);r(x,y-4,2,10,c)
+    def gift(x,y,c):
+        r(x,y,24,18,c);r(x-2,y,28,5,'#ffcb69');r(x+10,y,4,18,'#fff3aa')
+        r(x+4,y-5,6,5,'#ff8759');r(x+14,y-5,6,5,'#ff8759')
+    def lantern(x,y):
+        r(x-1,42,2,y-42,ink);r(x-8,y,16,4,gold);r(x-12,y+4,24,18,'#c32a4b')
+        r(x-8,y+4,16,18,'#ff5545');r(x-3,y+4,6,18,'#ff9156')
+        r(x-8,y+22,16,4,gold);r(x-2,y+26,4,8,'#ec4932')
+    def pumpkin(x,y):
+        r(x-2,y-14,5,7,'#65823d');r(x-12,y-6,24,12,'#e56228');r(x-9,y-9,18,18,'#ff972f')
+        for i in (-6,3):r(x+i,y-4,4,4,'#35172d')
+        r(x-5,y+3,10,2,'#421735');r(x-1,y+2,3,2,'#ffc952')
+    label={'tet':'TẾT','christmas':'CHRISTMAS','newyear':'HAPPY NEW YEAR','halloween':'HALLOWEEN','birthday':'HAPPY BIRTHDAY'}[event]
+    add(f'<text x="520" y="34" text-anchor="middle" fill="{ink}" font-family="monospace" font-weight="bold" font-size="18">{label}</text>')
+    if event in ('tet','newyear'):
+        for j,x in enumerate((115,372,657,894)):
+            add(f'<g transform="translate({x} {78+17*(j%2)})"><g class="pop7" style="animation-delay:-{1.2*j}s">')
+            for k in range(12):
+                a=k*math.pi/6
+                for radius in (16,25):
+                    r(round(radius*math.cos(a)),round(radius*math.sin(a)),4,4,colors[(j+k%2)%4])
+            spark(0,0,gold);add('</g></g>')
+    if event=='tet':
+        for x in (54,986):
+            lantern(x,55);lantern(x+ (37 if x<100 else -37),43)
+            for j in range(5):
+                xx=x+j*9; yy=239-j%3*7
+                r(xx,yy,3,260-yy,'#734044');spark(xx,yy,'#ffd548');r(xx,yy,2,2,'#e85522')
+    if event=='christmas':
+        for x in (72,962):
+            r(x-4,245,8,15,'#965b39')
+            for j in range(6):
+                r(x-4-j*4,200+j*8,8+j*8,9,'#12635e' if j%2 else '#20807b')
+                r(x-4-j*4,200+j*8,8+j*8,2,'#eeffff')
+                r(x+(-1)**j*2*j,203+j*8,4,4,colors[j%4])
+            spark(x,195,gold);gift(x-32,242,'#ba3151')
+    if event=='halloween':
+        for x in (63,99,940,976):pumpkin(x,251)
+        for x in (120,367,765,938):
+            add(f'<g transform="translate({x} {52+x%22})"><g class="float7">')
+            add('<path fill="#211832" d="M-16 0h8v3h6v-4h4v4h6V0h8v4h-6v4H5v4H-5V8h-5V4h-6Z"/>')
+            add('</g></g>')
+    if event in ('birthday','newyear'):
+        for i in range(22):
+            x=34+i*46
+            add(f'<g class="float7" style="animation-delay:-{i*.34:.2f}s">')
+            r(x,51+(i*37)%42,4,7,colors[i%4]);add('</g>')
+        if event=='birthday':
+            for x in (65,960):
+                for i in range(3):
+                    xx=x+i*14;yy=202-i%2*17
+                    r(xx,yy,1,260-yy,ink);r(xx-8,yy-12,16,18,colors[i]);r(xx-5,yy-15,10,4,colors[i])
+                    r(xx-4,yy-10,3,5,'#ffffff')
+                gift(x,242,'#e36fbb')
+    add('<g class="festival">')
+    n={'christmas':1,'newyear':26,'tet':4,'birthday':1,'halloween':8}[event]
+    body='<g data-fest-pose='+promenade(n,prop=True).split('<g data-mood=',1)[1]
+    if event=='tet':
+        body=body.replace('<g class="body" style="animation-delay:0s">','''<g class="body" style="animation-delay:0s"><path fill="#ff384b" d="M0 -17h15v6H-6v5h-18v-6H0Z"/>''')
+        for x in (93,926):gift(x,242,'#eb4147')
+    if event=='christmas':
+        body=body.replace('<g class="watch" style="animation-delay:0s">','''<g class="watch" style="animation-delay:0s"><path fill="#ed415d" d="M-15 -47h30v-7H8v-6H0v-5h-10v11h-5Z"/><path fill="#fff" d="M-18 -49h36v6h-36ZM-16 -68h8v8h-8Z"/>''')
+        add('<g class="float7">');gift(549,238,'#19ae9c');add('</g>')
+    if event=='halloween':
+        body=body.split('<g transform="translate(14 -3)">')[0]+'</g></g></g></g></g></g>'
+        add('<g class="roll7">');pumpkin(561,251);add('</g>')
+    if event=='birthday':
+        r(548,242,40,18,'#fc86b8');r(548,248,40,4,'#fff1cf');r(546,239,44,6,'#fff7eb')
+        for x in (555,567,579):
+            r(x,229,3,10,'#84ffee');add('<g class="flick7">');r(x,222,4,6,gold);add('</g>')
+        body=body.replace('<g class="watch" style="animation-delay:0s">','''<g class="watch" style="animation-delay:0s"><path fill="#ffb339" d="M-12 -46v-14l7 6 5-9 5 9 7-6v14Z"/>''')
+    if event=='newyear':
+        for x in (464,573):
+            add('<g class="flick7">');spark(x,202,gold);spark(x+8,220,'#ff74a1');add('</g>')
+    add(body+'</g>')
+    return ''.join(out)
+
+def seasonal(args,kind,event):
+    import xml.etree.ElementTree as ET
+    pair=scenes(args,kind)
+    for name,s in pair.items():
+        extra=festival(event,name=='day')
+        s=s.replace('<svg ',f'<svg data-event="{event}" ',1).replace('<g class="visit">',extra+'<g class="visit">',1)
+        ET.fromstring(s)
+        pair[name]=s
+    return pair
+
 if __name__=='__main__':
-    from datetime import datetime, timezone, timedelta
-    date=datetime.now(timezone(timedelta(hours=7))).date()
-    kind=forecast(date)
-    print('Simulated weather:',date,kind)
-    for name,svg in scenes(fetch(),kind).items():
+    local_date=datetime.now(timezone(timedelta(hours=7))).date()
+    kind=forecast(local_date)
+    event=calendar_event(local_date,os.environ.get('CAT_BIRTHDAY',''))
+    for name,svg in seasonal(fetch(),kind,event).items():
         Path('assets',name+'.svg').write_text(svg,encoding='utf8')
