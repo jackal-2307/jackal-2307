@@ -17,7 +17,8 @@ def fetch():
     if len(weeks)!=52: raise ValueError("Incomplete calendar")
     days=[w['contributionDays'] for w in weeks]
     if not all(days): raise ValueError("Empty calendar week")
-    return [sum(d['contributionCount'] for d in week) for week in days], days[0][0]['date']+' / '+days[-1][-1]['date'], days[-1][-1]['contributionCount']
+    counts={d["date"]:d["contributionCount"] for week in days for d in week}
+    return counts, [sum(d['contributionCount'] for d in week) for week in days], days[0][0]['date']+' / '+days[-1][-1]['date'], days[-1][-1]['contributionCount']
 
 def mood(n):
     from bisect import bisect_right
@@ -499,9 +500,105 @@ def seasonal(args,kind,event):
         pair[name]=s
     return pair
 
-if __name__=='__main__':
-    local_date=datetime.now(timezone(timedelta(hours=7))).date()
-    kind=forecast(local_date)
-    event=calendar_event(local_date,os.environ.get('CAT_BIRTHDAY',''))
-    for name,svg in seasonal(fetch(),kind,event).items():
+# V8. Accumulate observed daily peaks; retain only the active calendar window.
+STEPS=(0,100,250,500,1000,2000)
+RANKS=('Rookie','First Steps','Night Coder','Code Explorer','Neural Architect','Legendary Developer')
+
+def level(xp):
+    from bisect import bisect_right
+    return bisect_right(STEPS,xp)
+
+def progress(counts,previous=None):
+    if not counts or any(type(v)!=int or v<0 for v in counts.values()):
+        raise ValueError('Invalid contribution history')
+    dates=sorted(map(date.fromisoformat,counts))
+    if (dates[-1]-dates[0]).days+1!=len(counts):
+        raise ValueError('Incomplete daily history')
+    if previous is None:
+        previous={'version':1,'xp':0,'daily':{}}
+    if previous['version']!=1 or previous['xp']<sum(previous['daily'].values()):
+        raise ValueError('Invalid progress file')
+    old=previous['daily']
+    if old and (min(counts)<min(old) or max(counts)<max(old)):
+        raise ValueError('Stale calendar; preserving saved progress')
+    peaks={k:max(old.get(k,0),v) for k,v in counts.items()}
+    xp=previous['xp']+sum(v-old.get(k,0) for k,v in peaks.items())
+    return {'version':1,'xp':xp,'daily':peaks}
+
+def rewards(xp,day):
+    lv=level(xp)
+    fg,muted,bg,accent=('#14354a','#b3d2d6','#e8f5f4','#12777a') if day else ('#e8eaff','#33345c','#0e122d','#78f2da')
+    out=[f'<g shape-rendering="crispEdges"><path fill="{bg}" d="M0 270h1040v48H0Z"/>']
+    def rect(x,y,w,h,c):
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>')
+    def text(x,y,word,c,anchor="start"):
+        out.append(f'<text x="{x}" y="{y}" fill="{c}" text-anchor="{anchor}" font-family="monospace" font-size="18" font-weight="bold">{word}</text>')
+    text(23,300,f'LV.{lv:02}',accent)
+    text(98,300,RANKS[lv-1],fg)
+    full=lv==len(STEPS)
+    frac=1 if full else (xp-STEPS[lv-1])/(STEPS[lv]-STEPS[lv-1])
+    for j in range(22):
+        rect(328+13*j,289,10,10,muted)
+        width=round(10*min(1,max(0,frac*22-j)))
+        if width:rect(328+13*j,289,width,10,accent)
+    text(630,300,f'{xp:,} XP'+('  MAX' if full else f' / {STEPS[lv]:,}'),fg)
+    # The five pixel icons double as a compact inventory.
+    sprites=[('..xxxx..','.x....x.','x......x','xxxxxxxx','...xx...','..xxxx..','...xx...'),
+             ('........','...xxx.x','..xxxxxx','.xxxx.xx','..xxxxxx','...xxx.x','........'),
+             ('...xx...','.xxxxxx.','xxxxxxxx','xxx..xxx','xxx..xxx','xxxxxxxx','xxxxxxxx'),
+             ('...xx...','x..xx..x','xxxxxxxx','xxxxxxxx','.xxxxxx.','.xxxxxx.','........'),
+             ('...xx...','...xx...','..xxxx..','xxxxxxxx','..xxxx..','...xx...','...xx...')]
+    for j,sprite in enumerate(sprites):
+        c=(['#e45077','#27889b','#bb7028','#b87b00','#8754cb'] if day else ['#ff88a7','#75e5ff','#ffc283','#ffda68','#ca9aff'])[j] if j+1<lv else muted
+        for y,row in enumerate(sprite):
+            for x,v in enumerate(row):
+                if v=='x':rect(838+38*j+x*3,284+y*3,3,3,c)
+    out.append('</g>')
+    # Permanent scenery in the margins, clear of seasonal decorations.
+    if lv>=3:
+        out.append('<g class="river"><path fill="#6cebe6" d="M169 224h12v-3h-8v-3h-6v3h-6v6h6v3h6v-3h8v-3Z M181 224l7 -6v12Z"/><path fill="#142440" d="M165 222h3v3h-3Z"/></g>')
+    if lv>=4:
+        rect(846,240,37,20,'#c67e45');rect(842,237,45,6,'#ffce8c');rect(861,243,7,7,'#ffe3a7')
+        rect(853,252,8,2,'#754526');rect(853,255,12,2,'#754526')
+    return ''.join(out)
+
+def equip(cat,xp):
+    lv=level(xp)
+    if lv<2:return cat
+    # Attach accessories to the head transform so they follow the gait.
+    import re
+    match=re.search(r'<g transform="translate\((?:0 -16|4 -9|5 -14)\)"><g [^>]+>',cat)
+    if not match:raise ValueError('Missing cat head')
+    gear='<path fill="#ff607e" d="M-4 8h8v1h-8ZM3 9h3v1H3Z"/><path fill="#ffe384" d="M-1 9h2v2h-2Z"/>'
+    if lv>=5:
+        gear+='<path fill="#ffca46" d="M-4 1v-4l2 2 2-3 2 3 2-2v4Z"/><path fill="#fff2a4" d="M-4 0h8v1h-8Z"/>'
+    if lv>=6:
+        gear+='<g class="light" fill="#ffdf71"><path d="M-8 -6h16v1H-8ZM-10 -5h2v2h-2ZM8 -5h2v2H8ZM-8 -3h4v1h-4ZM4 -3h4v1H4Z"/></g>'
+    return cat[:match.end()]+gear+cat[match.end():]
+
+def upgrade(svg,xp,day):
+    head,cat=svg.split('<g data-mood=',1)
+    head=head.replace('height="274" viewBox="0 0 1040 274"','height="318" viewBox="0 0 1040 318"')
+    head=head.replace('<svg ',f'<svg data-xp="{xp}" data-level="{level(xp)}" ',1)
+    return head+'<g data-mood='+equip(cat.removesuffix('</svg>'),xp)+rewards(xp,day)+'</svg>'
+
+def main():
+    import xml.etree.ElementTree as ET
+    d=datetime.now(timezone(timedelta(hours=7))).date()
+    event=calendar_event(d,os.environ.get('CAT_BIRTHDAY',''))
+    state=Path('assets/progress.json')
+    old=json.loads(state.read_text(encoding='utf8')) if state.exists() else None
+    counts,*args=fetch()
+    if len(counts)<358:raise ValueError('Incomplete calendar')
+    now=progress(counts,old)
+    pair=seasonal(args,forecast(d),event)
+    for name in pair:
+        pair[name]=upgrade(pair[name],now['xp'],name=='day')
+        ET.fromstring(pair[name])
+    for name,svg in pair.items():
         Path('assets',name+'.svg').write_text(svg,encoding='utf8')
+    state.write_text(json.dumps(now,sort_keys=True,indent=2)+'\n',encoding='utf8')
+    print('LV',level(now['xp']),'XP',now['xp'])
+
+if __name__=='__main__':
+    main()
