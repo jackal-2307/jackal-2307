@@ -10,7 +10,7 @@
     .river{animation:wave 4s ease-in-out infinite}
     .tail{opacity:0;animation:comet 11s linear infinite}
     @media (prefers-reduced-motion:reduce){.star,.river,.light,.tail{animation:none}}
-    </style><rect width="1040" height="240" fill="url(#sky)"/><title>Day Shift 2025-12-28 / 2026-12-23</title><g font-family="monospace" font-size="21" font-weight="bold"><text x="26" y="35" fill="#133448">DAY SHIFT</text><text x="1014" y="35" text-anchor="end" fill="#18384d">88 CONTRIBUTIONS · 52 WEEKS</text></g><style>
+    </style><rect width="1040" height="240" fill="url(#sky)"/><title>Day Shift 2025-12-28 / 2026-12-24</title><g font-family="monospace" font-size="21" font-weight="bold"><text x="26" y="35" fill="#133448">DAY SHIFT</text><text x="1014" y="35" text-anchor="end" fill="#18384d">88 CONTRIBUTIONS · 52 WEEKS</text></g><style>
     @keyframes drift{0%,100%{transform:translateX(-24px)}50%{transform:translateX(24px)}}
     .cloud{animation:drift 36s ease-in-out infinite}
     @media (prefers-reduced-motion:reduce){.cloud{animation:none}}
